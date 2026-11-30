@@ -4,42 +4,53 @@
 
 GO编译器是Go语言（又称Golang）的核心工具之一，负责将可读的Go源代码转换为计算机可以执行的机器码。它以高效、简洁和集成度高而著称。
 
+openEuler提供基于Go 1.24.6和Go 1.26.4的两个版本。下表中“1.24.6”“1.26.4”两列标明各版本是否支持该特性（√表示支持，—表示不支持）；两个版本开关不同的特性，在使用说明中分别注明。
+
 ## 新增特性列表
 
-| 序号 | 特性名称                  | 描述                              | 使用说明                                          |
-|----|-----------------------|---------------------------------|-----------------------------------------------|
-| 1  | hashmap哈希匹配假阳性消除优化    | 消除hashmap短哈希快速匹配时的假阳性现象         | GOARM64=v8.5,intrinsicmatchh2                 |
-| 2  | hashtriemap树结构优化      | 扩大hashtriemap的子节点数量，降低树高        | GOEXPERIMENT=widetrie                         |
-| 3  | crc32c优化              | 优化ARM64上crc32c汇编实现（多路并行CRC32CX指令+循环展开），运行期由cpu.ARM64.HasCRC32自动启用 | 默认启用                          |
-| 4  | step函数优化              | 优化step函数的实现                      | GOEXPERIMENT=stepopt                          |
-| 5  | 禁用复制哈希值              | 回退上游一处导致性能劣化的map实现改动           | GOEXPERIMENT=revertcopyhashkeys              |
-| 6  | SSA比较指令模式优化          | 增加SSA重写与比较指令模式优化规则           | -gcflags="all=-aggressivepatterns"           |
-| 7  | pprof支持PMU/BRBE采样     | 在pprof中新增PMU硬件事件采样与BRBE分支追踪能力   | API/HTTP，详见使用说明                          |
-| 8  | forceinline优化         | 使能mallocgc等子函数的强制内联           | -gcflags="all=-d forceinline=1"              |
-| 9  | pagesize优化            | 增大Go堆内存分配的页大小至16K              | GOEXPERIMENT=pageshift14                      |
-| 10 | span初始化清零            | 首次使用span时一次性清空整个span内存          | GOEXPERIMENT=clearspan                        |
-| 11 | tinysize调整            | 将tiny分配单元由16字节增大为32字节          | GOEXPERIMENT=tinysize                         |
-| 12 | GC后台CPU利用率可配置        | 将GC后台目标CPU利用率做成可配置（GOGCRATIO/100，默认25） | GOGCRATIO=25                       |
-| 13 | reflect读锁快速路径         | reflect.FuncOf缓存命中时走读锁快速路径      | GOEXPERIMENT=reflectrwlock                    |
-| 14 | 条件比较指令优化             | 将嵌套条件分支转换为CCMP/CCMN指令          | -gcflags="all=-ccmp_gen"                      |
-| 15 | LoopRotate优化增强        | 增强循环旋转，含嵌套循环原位保留             | -gcflags="all=-aggressivelooprotate"         |
-| 16 | atomic优化              | 使用原子操作替换dmb指令更新freeIndexForScan | GOEXPERIMENT=atomicvar                        |
-| 17 | 内存prefetch优化          | 在mallocgc快速路径中插入prefetch操作      | GOEXPERIMENT=prefetchmalloc                   |
-| 18 | SVE指令支持              | 汇编器新增SVE寄存器解析与指令编码，运行期由cpu.ARM64.HasSVE决定 | 默认启用（汇编器）             |
-| 19 | []byte(string([]byte))优化 | 将 []byte(string([]byte)) 转换为 makeslicecopy，减少内存分配 | -gcflags="all=-bytesstringbytesopt"          |
-| 20 | span page数量优化         | 鲲鹏平台增大span占用的page数量             | GOARM64=v8.2,kpmemopt                         |
-| 21 | malloc优化参数打印         | 打印malloc优化参数（pageSize等），用于诊断    | GOEXPERIMENT=mallocoptprint                   |
-| 22 | DSE优化增强              | 增强死存储消除（DSE）的覆盖场景             | -gcflags="all=-aggressivedse"                |
-| 23 | memmove函数优化           | 通过地址对齐、128位向量指令与循环展开优化内存拷贝      | GOEXPERIMENT=memmoveopt                       |
-| 24 | PGO多级内联             | PGO内联按内联链中实际边的热度决策，挖掘嵌套调用的内联收益 | -gcflags="all=-d pgoinline=2"（需-pgo）      |
-| 25 | memmove范围预取优化         | 在memmove优化基础上使能RPRFM范围预取指令      | GOEXPERIMENT=memmoveopt GOARM64=v8.9,rprfm    |
-| 26 | ARM64 LDP/STP指令优化     | 连续访存使用LDP/STP合并LDR/STR        | -gcflags="all=-d aarch64ldst=all"            |
-| 27 | 基本块分支预测重排            | 按分支预测信息重排基本块               | -gcflags="all=-d blockpredict=2"             |
-| 28 | RCpc特性使能              | 针对load-acquire场景使能LDAPR系列指令     | GOARM64=v8.3,rcpc                             |
-| 29 | Prove优化增强            | 增强边界检查证明，消除更多边界检查           | -gcflags="all=-aggressiveprove"              |
-| 30 | bytealg汇编函数切换         | 将bytealg汇编由ABI0切换为ABIInternal约定 | GOARM64=v8.2,abiinternal                      |
-| 31 | 函数对齐                | 设置函数对齐字节数，优化指令缓存对齐          | -ldflags="all=-funcalign=32"                 |
-| 32 | llvm-bolt二进制布局优化支持   | 配合带Golang支持的llvm-bolt，按perf采样重排Go二进制的函数与基本块布局 | -mappingsymbol -gcflags="all=-d=go119usejumptables=0"，详见使用说明 |
+| 序号 | 特性名称                  | 描述                              | 使用说明                                          | 1.24.6 | 1.26.4 |
+|----|-----------------------|---------------------------------|-----------------------------------------------|--------|--------|
+| 1  | hashmap哈希匹配假阳性消除优化    | 消除hashmap短哈希快速匹配时的假阳性现象         | GOARM64=v8.5,intrinsicmatchh2                 | √ | √ |
+| 2  | hashtriemap树结构优化      | 扩大hashtriemap的子节点数量，降低树高        | GOEXPERIMENT=widetrie                         | √ | √ |
+| 3  | crc32c优化              | 优化ARM64上crc32c汇编实现：1.24.6为多路并行CRC32CX指令+循环展开，运行期由cpu.ARM64.HasCRC32自动启用；1.26.4对1024字节及以上的输入采用六路并行CRC32CX | 1.24.6默认启用；1.26.4：GOEXPERIMENT=crc32copt | √ | √ |
+| 4  | step函数优化              | 优化step函数的实现                      | GOEXPERIMENT=stepopt                          | √ | √ |
+| 5  | 禁用复制哈希值              | 回退上游一处导致性能劣化的map实现改动           | GOEXPERIMENT=revertcopyhashkeys              | √ | √ |
+| 6  | SSA比较指令模式优化          | 增加SSA重写与比较指令模式优化规则           | -gcflags="all=-aggressivepatterns"           | √ | — |
+| 7  | pprof支持PMU/BRBE采样     | 在pprof中新增PMU硬件事件采样与BRBE分支追踪能力   | API/HTTP，详见使用说明                          | √ | √ |
+| 8  | forceinline优化         | 使能mallocgc等子函数的强制内联           | -gcflags="all=-d forceinline=1"              | √ | √ |
+| 9  | pagesize优化            | 增大Go堆内存分配的页大小至16K              | GOEXPERIMENT=pageshift14                      | √ | √ |
+| 10 | span初始化清零            | 首次使用span时一次性清空整个span内存          | GOEXPERIMENT=clearspan                        | √ | √ |
+| 11 | tinysize调整            | 将tiny分配单元由16字节增大为32字节          | GOEXPERIMENT=tinysize                         | √ | √ |
+| 12 | GC后台CPU利用率可配置        | 将GC后台目标CPU利用率做成可配置（GOGCRATIO/100，默认25） | GOGCRATIO=25                       | √ | √ |
+| 13 | reflect读锁快速路径         | reflect.FuncOf缓存命中时走读锁快速路径      | GOEXPERIMENT=reflectrwlock                    | √ | √ |
+| 14 | 条件比较指令优化             | 将嵌套条件分支转换为CCMP/CCMN指令          | -gcflags="all=-ccmp_gen"                      | √ | √ |
+| 15 | LoopRotate优化增强        | 增强循环旋转，含嵌套循环原位保留             | -gcflags="all=-aggressivelooprotate"         | √ | — |
+| 16 | atomic优化              | 使用原子操作替换dmb指令更新freeIndexForScan | GOEXPERIMENT=atomicvar                        | √ | √ |
+| 17 | 内存prefetch优化          | 在mallocgc快速路径中插入prefetch操作      | GOEXPERIMENT=prefetchmalloc                   | √ | √ |
+| 18 | SVE指令支持              | 汇编器新增SVE寄存器解析与指令编码，运行期由cpu.ARM64.HasSVE决定 | 默认启用（汇编器）             | √ | √ |
+| 19 | []byte(string([]byte))优化 | 将 []byte(string([]byte)) 转换为 makeslicecopy，减少内存分配 | -gcflags="all=-bytesstringbytesopt"          | √ | √ |
+| 20 | span page数量优化         | 鲲鹏平台增大span占用的page数量             | GOARM64=v8.2,kpmemopt                         | √ | — |
+| 21 | malloc优化参数打印         | 打印malloc优化参数（pageSize等），用于诊断    | GOEXPERIMENT=mallocoptprint                   | √ | — |
+| 22 | DSE优化增强              | 增强死存储消除（DSE）的覆盖场景             | -gcflags="all=-aggressivedse"                | √ | — |
+| 23 | memmove函数优化           | 通过地址对齐、128位向量指令与循环展开优化内存拷贝      | GOEXPERIMENT=memmoveopt                       | √ | √ |
+| 24 | PGO多级内联             | PGO内联按内联链中实际边的热度决策，挖掘嵌套调用的内联收益 | -gcflags="all=-d pgoinline=2"（需-pgo）      | √ | √ |
+| 25 | memmove范围预取优化         | 在memmove优化基础上使能RPRFM范围预取指令      | GOEXPERIMENT=memmoveopt GOARM64=v8.9,rprfm    | √ | √ |
+| 26 | ARM64 LDP/STP指令优化     | 连续访存使用LDP/STP合并LDR/STR        | -gcflags="all=-d aarch64ldst=all"            | √ | √ |
+| 27 | 基本块分支预测重排            | 按分支预测信息重排基本块               | -gcflags="all=-d blockpredict=2"             | √ | √ |
+| 28 | RCpc特性使能              | 针对load-acquire场景使能LDAPR系列指令     | GOARM64=v8.3,rcpc                             | √ | √ |
+| 29 | Prove优化增强            | 增强边界检查证明，消除更多边界检查           | -gcflags="all=-aggressiveprove"              | √ | √ |
+| 30 | bytealg汇编函数切换         | 将bytealg汇编由ABI0切换为ABIInternal约定 | GOARM64=v8.2,abiinternal                      | √ | — |
+| 31 | 函数对齐                | 设置函数对齐字节数，优化指令缓存对齐          | -ldflags="all=-funcalign=32"                 | √ | √ |
+| 32 | llvm-bolt二进制布局优化支持   | 配合带Golang支持的llvm-bolt，按perf采样重排Go二进制的函数与基本块布局 | -mappingsymbol -gcflags="all=-d=go119usejumptables=0"，详见使用说明 | √ | √ |
+| 33 | LSE原子指令禁用            | 禁用LSE原子指令，原子操作改用LDAXR/STLXR循环实现 | GOARM64=v8.1,nolse                            | √ | √ |
+| 34 | base64 SIMD优化          | encoding/base64在ARM64上使用NEON向量指令进行编解码 | -gcflags="all=-base64simd"                   | √ | √ |
+| 35 | memequal小尺寸优化         | 重排ARM64 memequal实现，加速16–127字节的内存比较 | GOEXPERIMENT=memequalopt                      | — | √ |
+| 36 | 热循环对齐                 | 按32字节取指窗口对齐PGO识别出的热循环头       | GOEXPERIMENT=alignhotloop（需-pgo）             | — | √ |
+| 37 | 取指组对齐                 | 在热循环中填充NOP，避免函数调用返回后的相关指令对跨越32字节取指组 | GOEXPERIMENT=fetchgroupalign                  | — | √ |
+| 38 | PGO去虚拟化内联保留          | 函数体被内联时重放PGO去虚拟化，避免内联后丢失去虚拟化结果 | GOEXPERIMENT=pgodevirtinline（需-pgo）          | — | √ |
+| 39 | Green Tea GC 16字节对象扫描优化 | 为16字节对象提供专用的稀疏扫描路径            | GOEXPERIMENT=greentea16b                      | — | √ |
+| 40 | Green Tea GC span扫描NEON路由 | 按size class与标记密度在标量循环和NEON扫描内核之间选择 | GOEXPERIMENT=greentearoute                    | — | √ |
+| 41 | Green Tea GC标记预取        | Green Tea标记阶段预取待扫描对象与span元数据    | GOEXPERIMENT=greenteaprefetch                 | — | √ |
 
 ## 特性使用说明
 
@@ -63,11 +74,17 @@ GOEXPERIMENT="widetrie" GOMAXPROCS=1 go test -bench=HashTrieMap -v -run=^$ ./int
 
 ### crc32c优化
 
-针对ARM64平台优化crc32c（Castagnoli多项式）的汇编实现，采用多路并行的CRC32CX指令配合循环展开，提升大数据块的CRC32C校验吞吐。该优化默认启用，无需任何编译选项或环境变量，运行期由cpu.ARM64.HasCRC32自动判断是否使用，在不支持CRC32指令的平台上自动回退。
+针对ARM64平台优化crc32c（Castagnoli多项式）的汇编实现，提升大数据块的CRC32C校验吞吐。两个版本的实现与开关不同：
+
+- Go 1.24.6：采用多路并行的CRC32CX指令配合循环展开。该优化默认启用，无需任何编译选项或环境变量，运行期由cpu.ARM64.HasCRC32自动判断是否使用，在不支持CRC32指令的平台上自动回退。
+- Go 1.26.4：通过GOEXPERIMENT=crc32copt开启。对1024字节及以上的输入，每个1024字节块拆成六路独立的CRC32C计算，使不同路的CRC32CX指令可以重叠执行，再用PMULL合并各路结果；不开启时生成的代码与社区版本相同。
 
 ```bash
-# 无需特殊选项，crc32c 优化默认启用；可直接跑校验性能
+# Go 1.24.6：无需特殊选项，crc32c 优化默认启用
 GOMAXPROCS=1 go test -bench=BenchmarkCRC32 -v -run=^$ hash/crc32
+
+# Go 1.26.4：通过 GOEXPERIMENT 开启
+GOEXPERIMENT="crc32copt" GOMAXPROCS=1 go test -bench=CRC32/poly=Castagnoli -v -run=^$ hash/crc32
 ```
 
 ### step函数优化
@@ -91,6 +108,8 @@ GOEXPERIMENT="revertcopyhashkeys" GOMAXPROCS=1 go test -bench=BenchmarkMapAccess
 ### SSA比较指令模式优化
 
 在SSA层增加重写与模式匹配规则，如操作数与0的比较、切片边界（SUB/SUBconst、NEG(SUB)）等模式优化。
+
+仅Go 1.24.6支持。
 
 ```bash
 # 进行业务编译
@@ -125,7 +144,7 @@ go build -gcflags="all=-d forceinline=1" .
 
 ### pagesize优化
 
-将Go堆内存分配的页大小扩大至16K，改善内存分配的局部性。注意该特性与kpmemopt（span page数量优化）均调整页/span规格，二者不建议同时开启：在支持GOARM64=v9.0的设备（如鲲鹏950）上优先使用kpmemopt，否则使用pageshift14。
+将Go堆内存分配的页大小扩大至16K，改善内存分配的局部性。Go 1.26.4仅在ARM64上启用该特性，并在windows和ios上自动关闭（这两个平台的4MB堆arena小于16K页下8MB的页分配器chunk），且不提供kpmemopt。Go 1.24.6没有这项自动限制，请只在ARM64上开启，不要在windows和ios上开启；此外该特性与kpmemopt（span page数量优化）均调整页/span规格，二者不建议同时开启：在支持GOARM64=v9.0的设备（如鲲鹏950）上优先使用kpmemopt，否则使用pageshift14。
 
 ```bash
 # 进行业务编译或单例测试
@@ -181,6 +200,8 @@ go build -gcflags="all=-ccmp_gen" -ldflags="all=-funcalign=32" .
 
 增强循环旋转优化，将内层循环的基本块保留在外层循环中间，减少基本块间的跳转（含嵌套循环的原位保留）。
 
+仅Go 1.24.6支持。
+
 ```bash
 # 进行业务编译
 go build -gcflags="all=-aggressivelooprotate" .
@@ -230,7 +251,9 @@ go build -gcflags="all=-bytesstringbytesopt" .
 
 该设计的改进，扩大了单个mspan可以容纳的对象个数，如上图所示，对于24B的对象类型，从8192B中可划分出314个24B空闲对象，而从8 * 8192B中可划分出高达2730个空闲的对象空间，比原生空间扩展多倍。在大量的使用小对象的场景下，能够有效的减少申请和操作mspan的次数。
 
-选项使能：通过为 GOARM64 增加 kpmemopt 后缀开启该优化，构建工具链时会自动联动 GOEXPERIMENT=pagenum；GOARM64 版本需不低于 v8.2，且仅在鲲鹏（Kunpeng 920/920E/950）+ SVE 平台上生效，其余平台自动回退到默认布局、零影响。
+选项使能：通过为 GOARM64 增加 kpmemopt 后缀开启该优化，构建工具链时会自动联动 GOEXPERIMENT=pagenum；GOARM64 版本需不低于 v8.2（低于 v8.2 时自动关闭）。该优化仅对 ARM64 目标生效：编译期即采用扩展后的 span 布局，与运行时的 CPU 型号无关；运行期仅在支持 SVE 的 CPU 上额外调整 malloc header 的尺寸阈值。非 ARM64 目标不启用该优化，使用默认布局。
+
+仅Go 1.24.6支持。
 
 ```bash
 # 编译带 kpmemopt 的工具链（自动联动 GOEXPERIMENT=pagenum）
@@ -244,6 +267,8 @@ GOARM64="v8.2,kpmemopt" GOMAXPROCS=1 go test -bench=BenchmarkMalloc -v -run=^$ r
 
 打印malloc相关优化的运行参数（如pageSize、span的page数量等），用于诊断与确认内存优化是否按预期生效。该特性为诊断用途，非性能优化，生产构建可不开启。
 
+仅Go 1.24.6支持。
+
 ```bash
 # 诊断：打印 malloc 优化参数
 GOEXPERIMENT="mallocoptprint" GOMAXPROCS=1 go test -bench=BenchmarkMalloc -v -run=^$ runtime/
@@ -252,6 +277,8 @@ GOEXPERIMENT="mallocoptprint" GOMAXPROCS=1 go test -bench=BenchmarkMalloc -v -ru
 ### DSE优化增强
 
 增强死存储消除（Dead Store Elimination）的覆盖场景，例如指针加常量偏移、store后立即load（store-to-load转发）等，消除更多冗余存储。
+
+仅Go 1.24.6支持。
 
 ```bash
 # 进行业务编译
@@ -314,7 +341,7 @@ GOARM64="v8.3,rcpc" GOMAXPROCS=1 go test -bench=. -v -run=^$ sync/atomic
 
 ### Prove优化增强
 
-增加额外的边界检查证明规则，进一步证明数据上界并消除更多边界检查（如mallocgc中的死边界检查）。
+增加额外的边界检查证明规则，进一步证明数据上界并消除更多边界检查（如mallocgc中的死边界检查）。Go 1.24.6上该特性按8K页的size class表推断上界，与pageshift14同时开启时可能误删必要的边界检查，因此不建议二者同时使用；Go 1.26.4会按是否开启pageshift14选择对应的上界。
 
 ```bash
 # 进行业务编译
@@ -324,6 +351,8 @@ go build -gcflags="all=-aggressiveprove" .
 ### bytealg汇编函数切换
 
 将bytealg中的Count、IndexByte、Index等汇编函数由ABI0（堆栈调用约定）切换为ABIInternal（寄存器调用约定），减少函数调用开销。
+
+仅Go 1.24.6支持。
 
 ```bash
 # 进行业务编译或单例测试
@@ -360,4 +389,99 @@ perf2bolt -nl -p perf.data -o app.fdata app
 
 # 四、优化（如需保留调试信息再加 -update-debug-sections，产物体积约增大三分之一）
 llvm-bolt app -o app.bolt -data=app.fdata -golang=1 -reorder-blocks=ext-tsp -reorder-functions=hfsort+ -dyno-stats
+```
+
+### LSE原子指令禁用
+
+在GOARM64版本不低于v8.1时，编译器默认使用LSE原子指令（如CASAL、LDADDAL）实现原子操作。为GOARM64增加nolse后缀后，原子操作改用LDAXR/STLXR独占访存循环实现，用于LSE原子指令在高争用场景下性能不佳的平台。nolse不能与lse后缀同时指定。
+
+```bash
+# 进行业务编译
+GOARM64="v8.1,nolse" go build .
+```
+
+### base64 SIMD优化
+
+为encoding/base64增加ARM64 NEON编解码路径，加速Encode、Decode等接口。编译器将开关替换为编译期常量，不开启时不包含SIMD路径，生成的代码与社区版本相同。SIMD路径仅在ARM64上提供，在其他平台上该开关不起作用。
+
+```bash
+# 进行业务编译或单例测试
+go test -gcflags="all=-base64simd" -bench=. -v -run=^$ encoding/base64
+```
+
+### memequal小尺寸优化
+
+重排ARM64上runtime.memequal的实现：将小尺寸路径移到64字节循环之前，16–32字节使用一对16字节load头尾比较，33–63字节使用32字节NEON头尾比较，从而加速16–127字节的内存比较。该特性仅对ARM64生效。
+
+仅Go 1.26.4支持。
+
+```bash
+# 进行业务编译或单例测试
+GOEXPERIMENT="memequalopt" GOMAXPROCS=1 go test -bench=Equal -v -run=^$ bytes
+```
+
+### 热循环对齐
+
+在ARM64上把PGO识别出的热循环头按32字节取指窗口对齐（最多填充16字节），避免循环回边的比较与跳转指令跨越取指窗口边界。需要同时开启PGO。可用-d=alignhotlooplog=1/2打印对齐日志。
+
+仅Go 1.26.4支持。
+
+```bash
+# 需开启 PGO（如 -pgo=auto）
+GOEXPERIMENT="alignhotloop" go build -pgo=auto .
+```
+
+### 取指组对齐
+
+在ARM64上，函数调用返回后若一对相关指令跨越32字节取指组边界，每次循环迭代会多付出约1个周期。该特性在热循环中插入NOP填充以避免这种跨越，必要时把函数对齐提升到32字节。-d=fetchgroupalign=1（默认）只处理PGO识别出的热循环，=2处理所有含函数调用的循环；可用-d=fetchgroupalignlog=1/2打印填充日志。
+
+仅Go 1.26.4支持。
+
+```bash
+# 进行业务编译（模式 1 需开启 PGO）
+GOEXPERIMENT="fetchgroupalign" go build -pgo=auto -gcflags="all=-d=fetchgroupalign=1" .
+```
+
+### PGO去虚拟化内联保留
+
+本地函数体在PGO去虚拟化之前就已序列化，函数被内联时解码出的是去虚拟化之前的函数体，PGO去虚拟化的结果会丢失。该特性在解码内联函数体后重放PGO去虚拟化，并恢复相应调用边的热度。需要同时开启PGO。可用-d=pgodevirtlog=1/2打印去虚拟化日志。
+
+仅Go 1.26.4支持。
+
+```bash
+# 需开启 PGO（如 -pgo=auto）
+GOEXPERIMENT="pgodevirtinline" go build -pgo=auto .
+```
+
+### Green Tea GC 16字节对象扫描优化
+
+16字节对象恰好包含两个指针字，其指针位图不会跨越位图字。该特性为16字节对象提供专用的稀疏扫描路径，一次计算位图基址并直接取出两个指针地址，省去通用的逐位枚举循环。
+
+仅Go 1.26.4支持。
+
+```bash
+# 进行业务编译或单例测试
+GOEXPERIMENT="greentea16b" GOMAXPROCS=1 go test -bench=ScanObjectsSmall16 -v -run=^$ runtime/
+```
+
+### Green Tea GC span扫描NEON路由
+
+为Green Tea GC增加ARM64 NEON span扫描内核，并按span的size class与已标记对象密度，在标量逐对象扫描与NEON内核之间选择较快的实现；与pageshift14同时开启时使用16K页对应的阈值表。该特性仅对ARM64生效。配合greentea16b使用时，16字节对象的切换阈值相应调整。
+
+仅Go 1.26.4支持。
+
+```bash
+# 进行业务编译
+GOEXPERIMENT="greentearoute" go build .
+```
+
+### Green Tea GC标记预取
+
+在Green Tea GC标记阶段预取即将访问的数据：span入队时预取其代表对象，开始扫描span时预取下一个待扫描span末尾的指针掩码与标记位，在scanObject中预取后续目标对象的标记位。该特性仅对ARM64生效，8K页与pageshift14的16K页均适用。
+
+仅Go 1.26.4支持。
+
+```bash
+# 进行业务编译
+GOEXPERIMENT="greenteaprefetch" go build .
 ```
