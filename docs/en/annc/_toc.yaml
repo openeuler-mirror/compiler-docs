@@ -1,8 +1,16 @@
-label: ANNC User Manual
+label: ANNC User Guide
 isManual: true
-description: ANNC is a compiler focused on accelerating neural network computation. It improves inference performance for recommendation systems and large models, and supports integration with mainstream open-source inference frameworks.
+description: Install ANNC on openEuler and run inference with TensorFlow or ONNX Runtime.
 sections:
-  - label: ANNC User Manual
+  - label: ANNC Overview
     href: ./annc_user_manual.md
+  - label: Installing ANNC
+    href: ./installation.md
+  - label: Using ANNC with TensorFlow
+    href: ./quickstart_tensorflow.md
+  - label: Using ANNC with ONNX Runtime
+    href: ./quickstart_onnx_runtime.md
+  - label: Legacy ANNC User Manual
+    href: ./legacy_user_manual.md
   - label: Constant Folding
     href: ./constant_folding.md

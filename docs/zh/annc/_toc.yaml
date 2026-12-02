@@ -1,8 +1,16 @@
-label: ANNC使用手册
+label: ANNC 用户指南
 isManual: true
-description: ANNC是专注于加速神经网络计算的编译器，加速推荐和大模型的推理性能，支持主流开源推理框架接入。
+description: 在 openEuler 上安装 ANNC，并使用 TensorFlow 或 ONNX Runtime 运行推理。
 sections:
-  - label: ANNC使用手册
+  - label: ANNC 概览
     href: ./annc_user_manual.md
+  - label: 安装 ANNC
+    href: ./installation.md
+  - label: 在 TensorFlow 中使用 ANNC
+    href: ./quickstart_tensorflow.md
+  - label: 在 ONNX Runtime 中使用 ANNC
+    href: ./quickstart_onnx_runtime.md
+  - label: 旧版 ANNC 使用手册
+    href: ./legacy_user_manual.md
   - label: 常量折叠优化
     href: ./constant_folding.md
