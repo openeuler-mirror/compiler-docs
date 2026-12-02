@@ -46,7 +46,7 @@ source /path/to/ort-venv/bin/activate
 python3 -m pip install cmake==3.31.6 numpy==1.26.4 packaging setuptools==75.8.0 wheel build
 ```
 
-ONNX Runtime 源码由微软维护。上游仓库无法访问时，可用以下命令从 GitCode 镜像获取 1.26.0 的发布提交。构建脚本会初始化所需的子模块。[微软上游仓库](https://github.com/microsoft/onnxruntime) · [微软发布的 1.26.0 版本及提交号](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.26.0)
+ONNX Runtime 源码由微软维护。上游仓库无法访问时，可用以下命令从 GitCode 镜像获取 1.26.0 的发布提交。构建脚本会初始化所需的子模块。[微软发布的 1.26.0 版本及提交号](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.26.0)
 
 ```bash
 git init onnxruntime

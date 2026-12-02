@@ -46,7 +46,7 @@ source /path/to/ort-venv/bin/activate
 python3 -m pip install cmake==3.31.6 numpy==1.26.4 packaging setuptools==75.8.0 wheel build
 ```
 
-Get the 1.26.0 release commit. The commands use a GitCode mirror of the Microsoft repository. The build script initializes the required submodules. [Microsoft source repository](https://github.com/microsoft/onnxruntime) · [Release version and commit](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.26.0)
+Get the 1.26.0 release commit. The commands use a GitCode mirror of the Microsoft repository. The build script initializes the required submodules. [Release version and commit](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.26.0)
 
 ```bash
 git init onnxruntime
