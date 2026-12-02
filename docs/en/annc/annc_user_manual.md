@@ -4,7 +4,7 @@ Accelerated Neural Network Compiler (ANNC) compiles groups of operators that mat
 
 ## Choose a guide
 
-This guide covers model conversion and inference using the official ANNC `master` branch. [Choose an installation method](./installation.md) for your task, then follow the TensorFlow or ONNX Runtime instructions below.
+This guide explains how to install ANNC and use it with TensorFlow or ONNX Runtime to accelerate model inference on Kunpeng CPUs. [Choose an installation method](./installation.md) for your task, then follow the TensorFlow or ONNX Runtime instructions below.
 
 For an existing deployment that uses an earlier ANNC version with TensorFlow 2.15 and XLA patches, see the [Legacy ANNC User Manual](./legacy_user_manual.md).
 
@@ -18,7 +18,7 @@ For an existing deployment that uses an earlier ANNC version with TensorFlow 2.1
 
 ## Choose an integration
 
-Follow [Installing ANNC](./installation.md) to prepare the system dependencies and LLVM/MLIR. For a first TensorFlow run, build the matching plugin and [run the Wide & Deep model](./quickstart_tensorflow.md#2-run-the-recommendation-model) to compare predictions and samples per second. For ONNX Runtime, [build the plugin](./quickstart_onnx_runtime.md#1-build-the-annc-plugin), [verify it with the matrix multiplication example](./quickstart_onnx_runtime.md#14-verify-the-plugin), then [run the CGC scoring model](./quickstart_onnx_runtime.md#2-run-the-two-task-scoring-model) to compare scores and latency.
+Follow [Installing ANNC](./installation.md) to prepare the system dependencies and LLVM/MLIR. For a first TensorFlow run, [build the plugins for your TensorFlow version](./quickstart_tensorflow.md#1-build-the-tensorflow-plugins), then [run the Wide & Deep model](./quickstart_tensorflow.md#2-run-the-recommendation-model) to compare predictions and samples per second. For ONNX Runtime, [build the plugin](./quickstart_onnx_runtime.md#1-build-the-annc-plugin), [verify it with the matrix multiplication example](./quickstart_onnx_runtime.md#14-verify-the-plugin), then [run the CGC scoring model](./quickstart_onnx_runtime.md#2-run-the-two-task-scoring-model) to compare scores and latency.
 
 | Your application | Where to start | How to verify execution |
 | --- | --- | --- |

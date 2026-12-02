@@ -242,12 +242,12 @@ bazel --output_user_root=./output build -c opt --distdir=./proxy \
 export 'TF_XLA_FLAGS=--tf_xla_auto_jit=2 --tf_xla_cpu_global_jit --tf_xla_min_cluster_size=16'
 export OMP_NUM_THREADS=1
 export PORT=7004  # 端口号
-ANNC_FLAGS="--graph-opt" ENABLE_BISHENG_GRAPH_OPT="" ./bazel-bin/tensorflow_serving/model_servers/tensorflow_model_server 
---port=$PORT --rest_api_port=7005 
---model_base_path=/path/to/model_Boss/ 
---model_name=deepfm 
---tensorflow_intra_op_parallelism=1 --tensorflow_inter_op_parallelism=-1 
---xla_cpu_compilation_enabled=true
+ANNC_FLAGS="--graph-opt" ENABLE_BISHENG_GRAPH_OPT="" ./bazel-bin/tensorflow_serving/model_servers/tensorflow_model_server \
+    --port=$PORT --rest_api_port=7005 \
+    --model_base_path=/path/to/model_Boss/ \
+    --model_name=deepfm \
+    --tensorflow_intra_op_parallelism=1 --tensorflow_inter_op_parallelism=-1 \
+    --xla_cpu_compilation_enabled=true
 ```
 
 ### 3.4  算子优化
@@ -312,5 +312,5 @@ export LD_LIBRARY_PATH=/path_to_tensorflow/bazel-bin/tensorflow
 
 ```bash
 # 使用Tensorflow推理时，开启优化选项即可：
-ANNC_FUSED_ALL = 1
+export ANNC_FUSED_ALL=1
 ```

@@ -1,20 +1,21 @@
 # 安装 ANNC
 
-在 openEuler 24.03 LTS Next 上，只使用发行版命令行工具时可以安装 RPM。需要构建新版工具，或在 TensorFlow、ONNX Runtime 中运行模型时，请按下文从 ANNC 官方仓库的 `master` 分支构建。
+如果只需使用 ANNC 命令行工具，可直接从软件源[安装 RPM](#使用-rpm-安装-annc-命令行工具)。要运行本指南中的 [TensorFlow](./quickstart_tensorflow.md#1-构建-tensorflow-插件) 或 [ONNX Runtime](./quickstart_onnx_runtime.md#1-构建-annc-插件) 推理示例，请按对应章节从源码构建 ANNC 工具和插件。
 
-## 安装发行版命令行工具
+## 使用 RPM 安装 ANNC 命令行工具
 
-24.03 LTS Next 的 ANNC 0.0.5 RPM（源码快照 `012e9524`）提供 `annc-opt`、`annc-tf-pipeline` 等命令行工具。只转换或编译模型时可以直接使用这些工具。要在 TensorFlow 中执行融合算子，还需要与 TensorFlow 版本匹配的插件。这个 RPM 未包含插件。如果环境中还没有匹配的插件，可按 [TensorFlow 接入步骤](./quickstart_tensorflow.md#1-构建-tensorflow-插件)构建。已安装 RPM 的用户可运行 `rpm -q ANNC` 核对版本。
-
-在 AArch64 主机上查询当前启用的软件源。确认列出 `ANNC` 软件包后执行安装，再用一个空 MLIR 模块检查工具能否运行。[Next 分支的 RPM 规格文件](https://gitcode.com/src-openeuler/ANNC/blob/openEuler-24.03-LTS-Next/ANNC.spec)
+在 openEuler 系统上，可在安装前运行以下命令，查看当前软件源提供的 ANNC 版本。
 
 ```shell
 dnf info --available ANNC
-sudo dnf install ANNC
-printf 'module {}\n' | annc-opt
 ```
 
-输出空的 `module` 并正常退出，表示安装成功。如果查询不到软件包，请核对已启用的软件源是否提供 24.03 LTS Next 的 AArch64 软件包。也可以在下表列出的 SP4 环境中从源码构建。框架接入示例使用源码构建的插件和同一次构建安装的工具。
+使用 DNF 安装 ANNC，然后查看已安装的版本。
+
+```shell
+sudo dnf install ANNC
+rpm -q ANNC
+```
 
 ## 源码构建环境
 
@@ -154,14 +155,14 @@ ANNC 安装会将整包复制到 `<prefix>/<libdir>/annc-gemm-kernels/`，
 
 ### 6. 构建并安装 ANNC
 
-只使用命令行工具时，在 ANNC 源码根目录执行下表第一行的命令。接入框架时，先按 [TensorFlow 插件](./quickstart_tensorflow.md#1-构建-tensorflow-插件)或 [ONNX Runtime 插件](./quickstart_onnx_runtime.md#1-构建-annc-插件)的步骤准备对应环境，再在该环境中构建一次。默认安装目录为 `install/`。
+准备好所需依赖后，在 ANNC 源码根目录按用途选择一条构建命令。默认安装目录为 `install/`。
 
 | 用途 | 构建命令 | 安装内容 |
 | --- | --- | --- |
-| 只转换或编译模型 | `./build.sh --disable-tensorflow-addon` | 公共编译工具、TensorFlow 和 ONNX 前端 |
+| 只转换或编译模型 | `./build.sh` | 公共编译工具、TensorFlow 和 ONNX 前端 |
 | 在 TensorFlow 1.15 或 2.20 中推理 | `./build.sh --enable-tf` | 公共编译工具、TensorFlow 前端，以及与当前 TensorFlow 版本匹配的图优化器和融合算子插件 |
 | 在 ONNX Runtime 1.26.0 中推理 | `./build.sh --enable-ort` | 公共编译工具、ONNX 前端和 ONNX Runtime 执行插件 |
-| 同时接入 TensorFlow 和 ONNX Runtime | `./build.sh --all` | 公共编译工具、两种前端、当前 TensorFlow 版本的插件和 ONNX Runtime 执行插件 |
+| 同时接入 TensorFlow 和 ONNX Runtime | 先激活[与应用版本匹配的 TensorFlow 环境](./quickstart_tensorflow.md#1-构建-tensorflow-插件)，并在同一终端设置 [ONNX Runtime 头文件和 Release 构建目录](./quickstart_onnx_runtime.md#1-构建-annc-插件)的路径，再运行 `./build.sh --all` | 公共编译工具、两种前端、当前 TensorFlow 版本的插件和 ONNX Runtime 执行插件 |
 
 ## 验证
 

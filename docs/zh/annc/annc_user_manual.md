@@ -4,7 +4,7 @@ ANNC（Accelerated Neural Network Compiler）将模型中符合融合规则的�
 
 ## 选择适用的指南
 
-本指南介绍 ANNC 官方 `master` 分支的模型转换和推理流程。先按用途[选择安装方式](./installation.md)，再按下文选择 TensorFlow 或 ONNX Runtime 接入步骤。
+本指南介绍如何安装 ANNC，以及如何在 TensorFlow 或 ONNX Runtime 中使用 ANNC 加速鲲鹏 CPU 上的模型推理。先按用途[选择安装方式](./installation.md)，再按下文选择 TensorFlow 或 ONNX Runtime 接入步骤。
 
 如果现有部署使用旧版 ANNC、TensorFlow 2.15 和 XLA 补丁，请参阅[旧版 ANNC 使用手册](./legacy_user_manual.md)。
 
@@ -18,7 +18,7 @@ ANNC（Accelerated Neural Network Compiler）将模型中符合融合规则的�
 
 ## 选择接入方式
 
-先按[安装 ANNC](./installation.md)准备系统依赖和 LLVM/MLIR。首次体验时，TensorFlow 用户可以[运行 Wide & Deep 推荐模型](./quickstart_tensorflow.md#2-运行推荐模型)，比较预测分数和每秒处理的样本数。
+先按[安装 ANNC](./installation.md)准备系统依赖和 LLVM/MLIR。首次使用 TensorFlow 时，先[构建与 TensorFlow 版本匹配的插件](./quickstart_tensorflow.md#1-构建-tensorflow-插件)，再[运行 Wide & Deep 推荐模型](./quickstart_tensorflow.md#2-运行推荐模型)，比较预测分数和每秒处理的样本数。
 
 首次使用 ONNX Runtime 插件时，从[构建 ANNC 插件](./quickstart_onnx_runtime.md#1-构建-annc-插件)开始。已构建插件时，可直接[运行仓库自带的矩阵乘模型](./quickstart_onnx_runtime.md#14-验证插件安装)确认安装成功，再按需[运行 CGC 双任务评分模型](./quickstart_onnx_runtime.md#2-运行双任务评分模型)，比较评分和推理延迟。
 

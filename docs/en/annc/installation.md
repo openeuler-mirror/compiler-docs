@@ -1,20 +1,21 @@
 # Installing ANNC
 
-On openEuler 24.03 LTS Next, you can install the command-line tools from the distribution RPM. To build the latest tools or run the TensorFlow and ONNX Runtime plugin examples, use the source build below, based on the official ANNC `master` branch.
+If you only need the ANNC command-line tools, [install the RPM](#install-the-annc-command-line-tools-from-the-rpm) from your package repository. To run the inference examples in this guide, follow the [TensorFlow](./quickstart_tensorflow.md#1-build-the-tensorflow-plugins) or [ONNX Runtime](./quickstart_onnx_runtime.md#1-build-the-annc-plugin) instructions to build the ANNC tools and plugins from source.
 
-## Install the distribution tools
+## Install the ANNC command-line tools from the RPM
 
-The ANNC 0.0.5 RPM for 24.03 LTS Next (source snapshot `012e9524`) provides command-line tools such as `annc-opt` and `annc-tf-pipeline` for model conversion and compilation. Executing fused operators in TensorFlow also requires plugins built for your TensorFlow version. This RPM omits those plugins. If you do not already have matching plugins, follow the [TensorFlow build steps](./quickstart_tensorflow.md#1-build-the-tensorflow-plugins). To check the installed RPM version, run `rpm -q ANNC`.
-
-On an AArch64 host, check whether an enabled repository provides `ANNC`. If the package is listed, install it and check that the optimizer can read an empty MLIR module. [RPM specification for Next](https://gitcode.com/src-openeuler/ANNC/blob/openEuler-24.03-LTS-Next/ANNC.spec)
+On openEuler, you can use the following command to check which ANNC version your enabled repositories provide before installation.
 
 ```shell
 dnf info --available ANNC
-sudo dnf install ANNC
-printf 'module {}\n' | annc-opt
 ```
 
-The command should print an empty `module` and exit successfully. If the package is unavailable, check whether the enabled repositories provide AArch64 packages for 24.03 LTS Next, or build from source on one of the SP4 configurations below. The framework examples use the plugins and tools from the same source build.
+Install ANNC with DNF, then check the installed version.
+
+```shell
+sudo dnf install ANNC
+rpm -q ANNC
+```
 
 ## Source build environment
 
@@ -123,14 +124,14 @@ Installation copies the package under `<prefix>/<libdir>/annc-gemm-kernels/` and
 
 ### 6. Build and install ANNC
 
-For command-line use, run the first command below at the ANNC source root. For a framework plugin, prepare the matching environment in the [TensorFlow](./quickstart_tensorflow.md#1-build-the-tensorflow-plugins) or [ONNX Runtime](./quickstart_onnx_runtime.md#1-build-the-annc-plugin) guide first, then build once in that environment. The default installation directory is `install/`.
+After preparing the required dependencies, run the command for your use case from the ANNC source root. The default installation directory is `install/`.
 
 | Use case | Command | Installed components |
 | --- | --- | --- |
-| Model conversion or compilation | `./build.sh --disable-tensorflow-addon` | Compiler tools and both model frontends |
+| Model conversion or compilation | `./build.sh` | Compiler tools and both model frontends |
 | TensorFlow 1.15 or 2.20 inference | `./build.sh --enable-tf` | Tools, TensorFlow frontend, graph optimizer, and fused operator plugins for the active TensorFlow version |
 | ONNX Runtime 1.26.0 inference | `./build.sh --enable-ort` | Tools, ONNX frontend, and execution provider plugin |
-| Both frameworks | `./build.sh --all` | Tools, both frontends, plugins for the active TensorFlow version, and the ONNX Runtime plugin |
+| Both frameworks | Activate the [TensorFlow environment that matches your application](./quickstart_tensorflow.md#1-build-the-tensorflow-plugins). In the same shell, set the paths to the [ONNX Runtime headers and Release build directory](./quickstart_onnx_runtime.md#1-build-the-annc-plugin), then run `./build.sh --all`. | Tools, both frontends, plugins for the active TensorFlow version, and the ONNX Runtime plugin |
 
 ## Verify the source installation
 
