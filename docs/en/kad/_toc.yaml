@@ -1,0 +1,6 @@
+label: KAD User Guide
+isManual: true
+description: Install KAD, verify the compiler, use KAD in a project, and uninstall it.
+sections:
+  - label: KAD User Guide
+    href: ./kad_user_guide.md
