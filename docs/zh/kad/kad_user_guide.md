@@ -12,7 +12,13 @@ KAD 根据编译场景选择适用的 GCC 优化。本指南说明如何在原�
 sudo dnf install kad gcc-toolset-14-gcc gcc-toolset-14-libgcc
 ```
 
-使用 **GNU GCC 14.3.0** 时，安装同一构建批次的 KAD 和 GNU 工具链。
+GCC4OE 的 C++ 工程还需安装同一版本的 C++ 前端。
+
+```bash
+sudo dnf install gcc-toolset-14-gcc-c++
+```
+
+使用 **GNU GCC 14.3.0** 时，安装同一构建批次的 KAD 和 GNU 工具链。`gcc-gnu14-kad-devel` 已包含 `g++` 和 C++ 标准库。
 
 ```bash
 sudo dnf install kad gcc-gnu14-kad-devel
@@ -75,7 +81,7 @@ int main(void)
 EOF
 ```
 
-GCC4OE 可直接编译。需要显式关闭 KAD 时，可在编译命令中加 `-fkad=off`。
+以下 GCC4OE 示例在编译机上运行。`-mcpu=native` 按本机处理器生成代码。构建部署版本时，请按部署环境选择 GCC 目标选项。需要显式关闭 KAD 时，可在编译命令中加 `-fkad=off`。
 
 ```bash
 "$cc" -O3 -mcpu=native main.c -o app && ./app
@@ -89,9 +95,11 @@ GNU GCC 在编译命令中指定插件。
 
 两种方式运行此示例均应输出 `ok`，退出码为 `0`。部署自己的程序时，目标机无需安装 KAD。请在实际部署环境中用预期输入运行程序并核对结果，分发时保留适用的许可证通知。随包许可证位于 `/usr/share/licenses/kad/`。
 
+编译和链接 C++ 程序时，使用所选工具链的 `g++` 驱动。以上述安装路径为例，GCC4OE 使用 `/opt/openEuler/gcc-toolset-14/root/usr/bin/g++`，GNU GCC 使用 `/opt/kad-toolchains/gnu14/bin/g++`。
+
 ## 4. 工程集成与升级
 
-使用 GNU GCC 和 CMake 3.20 及以上版本时，可选用 Unix Makefiles 或 Ninja。将 `/usr/share/kad/cmake/KADGNU.cmake` 复制到工程的 `cmake/` 目录，在 `CMakeLists.txt` 中定义目标后加入以下两行。
+使用 GNU GCC 和 CMake 3.20 及以上版本时，可选用 Unix Makefiles 或 Ninja。首次配置 C++ 工程时，可用 `-DCMAKE_CXX_COMPILER=/opt/kad-toolchains/gnu14/bin/g++` 选择配套驱动。将 `/usr/share/kad/cmake/KADGNU.cmake` 复制到工程的 `cmake/` 目录，在 `CMakeLists.txt` 中定义目标后加入以下两行。
 
 ```cmake
 include(cmake/KADGNU.cmake)

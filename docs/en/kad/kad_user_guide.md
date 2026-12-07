@@ -12,7 +12,13 @@ For **GCC4OE 14.3.1**, install KAD, the compiler, and its runtime library from a
 sudo dnf install kad gcc-toolset-14-gcc gcc-toolset-14-libgcc
 ```
 
-For **GNU GCC 14.3.0**, install KAD and the GNU toolchain from the same package build.
+For GCC4OE C++ projects, also install the matching C++ frontend.
+
+```bash
+sudo dnf install gcc-toolset-14-gcc-c++
+```
+
+For **GNU GCC 14.3.0**, install KAD and the GNU toolchain from the same package build. The `gcc-gnu14-kad-devel` package includes `g++` and the C++ standard library.
 
 ```bash
 sudo dnf install kad gcc-gnu14-kad-devel
@@ -75,7 +81,7 @@ int main(void)
 EOF
 ```
 
-With GCC4OE, compile the program directly. To turn off KAD for a compilation, add `-fkad=off` to the compiler command.
+The following GCC4OE example runs on the build machine. The `-mcpu=native` option targets that machine's processor. For a deployment build, choose GCC target options that match the deployment environment. To turn off KAD for a compilation, add `-fkad=off` to the compiler command.
 
 ```bash
 "$cc" -O3 -mcpu=native main.c -o app && ./app
@@ -89,9 +95,11 @@ With GNU GCC, specify the plugin on the compiler command line.
 
 With either compiler, the example should print `ok` and exit with status `0`. The machines where you deploy your programs do not need KAD installed. Test the program with expected inputs in its actual deployment environment and check the results. When distributing the program, retain the applicable license notices. KAD installs its license files in `/usr/share/licenses/kad/`.
 
+Compile and link C++ programs with the `g++` driver from your chosen toolchain. With the installation paths above, use `/opt/openEuler/gcc-toolset-14/root/usr/bin/g++` for GCC4OE or `/opt/kad-toolchains/gnu14/bin/g++` for GNU GCC.
+
 ## 4. Integrate with a project and handle upgrades
 
-With GNU GCC and CMake 3.20 or later, choose the Unix Makefiles or Ninja generator. Copy `/usr/share/kad/cmake/KADGNU.cmake` into your project's `cmake/` directory. Add these lines to `CMakeLists.txt` after defining your target.
+With GNU GCC and CMake 3.20 or later, choose the Unix Makefiles or Ninja generator. When configuring a C++ project for the first time, select the matching driver with `-DCMAKE_CXX_COMPILER=/opt/kad-toolchains/gnu14/bin/g++`. Copy `/usr/share/kad/cmake/KADGNU.cmake` into your project's `cmake/` directory. Add these lines to `CMakeLists.txt` after defining your target.
 
 ```cmake
 include(cmake/KADGNU.cmake)
