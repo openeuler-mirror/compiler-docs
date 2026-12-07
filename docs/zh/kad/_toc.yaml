@@ -1,0 +1,6 @@
+label: KAD 用户指南
+isManual: true
+description: 介绍 KAD 的安装、编译器验证、工程集成和卸载。
+sections:
+  - label: KAD 用户指南
+    href: ./kad_user_guide.md
