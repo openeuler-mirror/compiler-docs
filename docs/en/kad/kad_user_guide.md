@@ -104,7 +104,7 @@ During configuration, `KAD GNU: enabled` means the project uses the matching plu
 
 For C++ programs that use pointer `dynamic_cast` and unload and reload shared libraries, check whether your GCC4OE version caches cast results by virtual table address. If an older version does so, recompile the affected source files with `-fno-unsafe-dynamic-cast-cache` and relink. After upgrading the compiler, also rebuild any objects that contain the old cache.
 
-To build a matching toolchain yourself, follow the instructions in the KAD source repository. [GCC4OE build instructions](https://gitcode.com/openeuler/kad/blob/master/packaging/oe-extension-devel/README.md) · [GNU GCC build instructions](https://gitcode.com/openeuler/kad/blob/master/packaging/gnu14-devel/README.md)
+For the development package build recipes, see the [GCC4OE spec file](https://gitcode.com/openeuler/kad/blob/master/packaging/oe-extension-devel/gcc-oe14-extension-source.spec) and the [GNU GCC spec file](https://gitcode.com/openeuler/kad/blob/master/packaging/gnu14-devel/gcc-gnu14-kad-devel.spec).
 
 ## 5. Uninstall KAD
 

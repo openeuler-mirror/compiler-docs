@@ -104,7 +104,7 @@ kad_gnu_enable(TARGETS app)
 
 对于使用 C++ 指针 `dynamic_cast` 且会卸载、重载动态库的程序，若旧版 GCC4OE 按虚表地址缓存转换结果，请用 `-fno-unsafe-dynamic-cast-cache` 重新编译相关源文件并重新链接。升级编译器后也需重编含旧缓存的对象文件。
 
-自行构建配套工具链时，参考源码仓的 [GCC4OE 构建说明](https://gitcode.com/openeuler/kad/blob/master/packaging/oe-extension-devel/README.md)和 [GNU GCC 构建说明](https://gitcode.com/openeuler/kad/blob/master/packaging/gnu14-devel/README.md)。
+配套开发包的构建配方见 [GCC4OE SPEC](https://gitcode.com/openeuler/kad/blob/master/packaging/oe-extension-devel/gcc-oe14-extension-source.spec) 和 [GNU GCC SPEC](https://gitcode.com/openeuler/kad/blob/master/packaging/gnu14-devel/gcc-gnu14-kad-devel.spec)。
 
 ## 5. 卸载
 
