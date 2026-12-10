@@ -122,6 +122,145 @@ Default value: `0`
 
 Supported scope: It currently supports C/C++ for the frontend, and AArch64/x86 for the backend.
 
+## `-mllvm -enable-hbc=<true|false>`
+
+ARMv8.8-A introduces the Hinted Conditional Branch (HBC) instruction (it is optional in ARMv8.7-A). On top of an ordinary conditional branch, this instruction carries a "consistency hint" that tells the CPU the branch direction is very stable and is highly unlikely to change, thereby improving the hardware branch prediction hit rate.
+
+During LLVM optimization, samples are collected via perf and probability weights are annotated on branches, so that the compiler can identify strongly biased conditional branches and convert them into HBC instructions. The workflow is as follows.
+
+### ① First compilation: build the binary to be sampled
+
+The sampled binary must carry debug information; otherwise, PC addresses cannot be mapped back to function name + line offset. In addition, the `-fno-omit-frame-pointer` option must be added to retain frame pointers:
+
+```bash
+clang -O3 -g -fpseudo-probe-for-profiling -fno-omit-frame-pointer test.c -o test
+```
+
+### ② perf collection
+
+```bash
+perf record -g --call-graph fp -j any,u,save_type -o perf.data -- ./test
+```
+
+What the parameters do:
+
+| Parameter | Effect |
+|---|---|
+| -g | Enables recording of the function call chain during perf sampling |
+| --call-graph fp | Unwinds the call stack using frame pointers |
+| -j any,u,save_type | Enables taken branch stack sampling and specifies the filter conditions. `any` means branches of any type are collected, `u` means only user level branches are collected, and `save_type` means the branch type information is saved during collection |
+| -o perf.data | Specifies the output file name |
+
+### ③ Convert the sampling file format
+
+```bash
+llvm-profgen --perfdata=perf.data --binary=test --format=text --output=test.prof
+```
+
+What the parameters do:
+
+| Parameter | Effect |
+|---|---|
+| --perfdata=perf.data | Specifies the path of the perf collection file |
+| --binary=test | Specifies the path of the binary that was run |
+| --format=text | Specifies the format of the converted file |
+| --output=test.prof | Specifies the name of the generated converted file |
+
+### ④ Second compilation: enable HBC
+
+```bash
+clang -O3 -g -fpseudo-probe-for-profiling -fprofile-sample-use=test.prof \
+      -march=armv8.7-a+hbc -mllvm -enable-hbc=true \
+      -mllvm -biased-branch-threshold=0.95 \
+      test.c -o test.opt
+```
+
+The HBC instruction conversion threshold can be controlled via the `-mllvm -biased-branch-threshold=<num>` sub-option: a branch is converted only if the probability of it jumping in the same direction exceeds this threshold. The default value of the sub-option is 0.9. Note that, because HBC instructions are generated, the optimized program must run on AArch64 hardware that supports HBC instructions.
+
+Default value: `false`
+
+Supported scope: It currently supports C/C++ for the frontend, and AArch64 for the backend.
+
+> Supported version: LLVM 17/20
+
+## `-mllvm -enable-universal-prefetcher=<true|false>`
+
+Uses hardware perf sampling to obtain the load instructions with high cache miss rates while the application runs, so as to accurately guide the compiler to insert prefetch instructions at appropriate locations. The workflow is as follows.
+
+### ① First compilation: build the binary to be sampled
+
+The sampled binary must carry debug information; otherwise, PC addresses cannot be mapped back to function name + line offset:
+
+```bash
+clang -O3 -g -fdebug-info-for-profiling workload.c -o workload
+```
+
+### ② perf collection
+
+```bash
+perf record -e arm_spe_0/load_filter=1,store_filter=0,jitter=1,min_latency=0/ \
+            -c 1024 \
+            -o perf.data -- ./workload
+```
+
+What the parameters do:
+
+| Parameter | Effect |
+|---|---|
+| -e arm_spe_0/.../ | Specifies the ARM SPE event to collect; the configuration items inside the slashes filter the data collected by SPE, see the table below for details |
+| -c 1024 | Sampling period (one sample every 1024 operations) |
+| -o perf.data | Specifies the output file name |
+
+| arm_spe_0 Parameter | Effect |
+|---|---|
+| load_filter=1 | Collect load operations only |
+| store_filter=0 | Explicitly do not collect store operations |
+| jitter=1 | Enables random jitter in the sampling interval, avoiding sampling bias caused by the fixed sampling period coinciding with the program's loop period |
+| min_latency=0 | Collect samples with latency greater than or equal to 0, which is in theory equivalent to collecting all load samples |
+
+### ③ Convert the sampling file format
+
+```bash
+llvm-profgen --spe-raw-decode \
+             --binary=workload \
+             --spe-perfdata=perf.data \
+             --spe-out=prof.afdo
+```
+
+What the parameters do:
+
+| Parameter | Effect |
+|---|---|
+| --spe-raw-decode | Enables SPE packet decoding mode |
+| --binary=workload | Specifies the path of the binary that was run |
+| --spe-perfdata=perf.data | Specifies the path of the perf collection file |
+| --spe-out=prof.afdo | Specifies the name of the generated converted file |
+
+### ④ Second compilation: enable prefetch optimization
+
+```bash
+clang -O3 -g -fdebug-info-for-profiling \
+      -mllvm -prefetch-profile-file=prof.afdo \
+      -mllvm -enable-universal-prefetcher=true \
+      workload.c -o workload.opt
+```
+
+Default value: `false`
+
+Supported scope: It currently supports C/C++ for the frontend, and AArch64 for the backend.
+
+> Supported version: LLVM 20
+
+## `-mllvm -aarch64-expand-ordered-fadd=<true|false>`
+
+AArch64 SVE supports the FADDA instruction, which adds the active elements to a scalar accumulator sequentially from the lowest element of the vector register to the highest, strictly following IEEE floating-point operation order at each step without reordering the additions for performance. In some scenarios, the FADDA instruction form has been found to perform poorly; enabling this option disables FADDA and uses consecutive FADD instructions for the summation instead.
+
+Default value: `false`
+
+Supported scope: It currently supports C/C++ for the frontend, and AArch64 for the backend.
+
+> Supported version: LLVM 21
+
 # LLVM for openEuler Feature Option List
 
 ## `-fgcc-compatible`
@@ -154,11 +293,11 @@ The mapping between Kunpeng hardware platforms and their corresponding option co
 
 |Hardware Platform|Configuration Option|Supported Version|
 |-|-|-|
-|Kunpeng 920|tsv110|LLVM 17/18/19/20|
+|Kunpeng 920|tsv110|LLVM 17/18/19/20/21/22/23|
 |HiSilicon HIP09|hip09|LLVM 17|
 |HiSilicon HIP10c|hip10c|LLVM 17|
 |HiSilicon HIP11|hip11|LLVM 17|
-|950|hip12|**LLVM 17/18/19/20**|
+|950|hip12|**LLVM 17/18/19/20/21**|
 
 ## `export LLVM_PROFILE_RESET_SIGNUM=[40, 64]`
 
