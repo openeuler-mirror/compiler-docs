@@ -122,6 +122,145 @@ LLVM 的 Indirect Call Promotion (ICP) 优化通过反馈信息将 hot 的间接
 
 支持范围：当前语言支持 C/C++，后端支持 AArch64/X86
 
+## `-mllvm -enable-hbc=<true|false>`
+
+在 ARMv8.8-A 中引入了 Hinted Conditional Branch（HBC）指令（在 ARMv8.7-A 中为可选支持），该指令在普通条件分支指令的基础上附带一个"一致性提示"（hint），告知 CPU 该分支方向非常稳定，极大概率不会改变跳转方向，从而提升硬件分支预测的命中率。
+
+在 LLVM 优化过程中，通过 perf 采集样本信息并为分支标注概率权重，从而让编译器能够识别强偏向的条件分支，并将其转换为 HBC 指令。使用流程如下，
+
+### ① 第一次编译，编译待采样的二进制
+
+被采样的二进制必须带调试信息，否则无法把 PC 地址映射回函数名 + 行偏移，同时需要添加 `-fno-omit-frame-pointer` 选项保留帧指针：
+
+```bash
+clang -O3 -g -fpseudo-probe-for-profiling -fno-omit-frame-pointer test.c -o test
+```
+
+### ② perf 采集
+
+```bash
+perf record -g --call-graph fp -j any,u,save_type -o perf.data -- ./test
+```
+
+各参数的作用：
+
+| 参数 | 作用 |
+|---|---|
+| -g | 在 perf 采样时启用函数调用链的记录 |
+| --call-graph fp | 指定使用帧指针的方式来展开调用栈 |
+| -j any,u,save_type | 启用分支栈采样，并指定过滤条件。`any` 表示采集任意类型的分支，`u` 表示仅采集用户空间的分支，`save_type` 表示采集时保存分支的类型信息 |
+| -o perf.data | 指定输出的文件名 |
+
+### ③ 转换采样文件格式
+
+```bash
+llvm-profgen --perfdata=perf.data --binary=test --format=text --output=test.prof
+```
+
+各参数的作用：
+
+| 参数 | 作用 |
+|---|---|
+| --perfdata=perf.data | 指定 perf 采集文件的路径 |
+| --binary=test | 指定运行的二进制的路径 |
+| --format=text | 指定转换后文件的格式 |
+| --output=test.prof | 指定转换后生成的文件名 |
+
+### ④ 第二次编译，使能 HBC
+
+```bash
+clang -O3 -g -fpseudo-probe-for-profiling -fprofile-sample-use=test.prof \
+      -march=armv8.7-a+hbc -mllvm -enable-hbc=true \
+      -mllvm -biased-branch-threshold=0.95 \
+      test.c -o test.opt
+```
+
+其中可以通过 `-mllvm -biased-branch-threshold=<num>` 子选项控制 HBC 指令转换阈值，只有分支往同一个方向跳转的概率超过这个阈值才进行转换，子选项的默认值为 0.9。需要注意的是，由于生成了 HBC 指令，需要在支持 HBC 指令的 AArch64 硬件上运行优化后的程序。
+
+默认值：false
+
+支持范围：当前语言支持 C/C++，后端支持 AArch64
+
+> 支持版本：LLVM 17/20
+
+## `-mllvm -enable-universal-prefetcher=<true|false>`
+
+通过硬件 perf 采样获得应用运行过程中 cache miss 高的 load 指令，来准确指导编译器在合适的位置插入预取指令。使用流程如下，
+
+### ① 第一次编译，编译待采样的二进制
+
+被采样的二进制必须带调试信息，否则无法把 PC 地址映射回函数名 + 行偏移：
+
+```bash
+clang -O3 -g -fdebug-info-for-profiling workload.c -o workload
+```
+
+### ② perf 采集
+
+```bash
+perf record -e arm_spe_0/load_filter=1,store_filter=0,jitter=1,min_latency=0/ \
+            -c 1024 \
+            -o perf.data -- ./workload
+```
+
+各参数的作用：
+
+| 参数 | 作用 |
+|---|---|
+| -e arm_spe_0/.../ | 指定采集 ARM SPE 事件，斜杠内的配置项用于过滤 SPE 采集的数据，详见下表 |
+| -c 1024 | 采样周期（每 1024 次操作采样一次） |
+| -o perf.data | 指定输出的文件名 |
+
+| arm_spe_0 参数 | 作用 |
+|---|---|
+| load_filter=1 | 仅采集 load 操作 |
+| store_filter=0 | 明确不采集 store 操作 |
+| jitter=1 | 启用采样间隔的随机抖动，可以避免因固定采样周期与程序循环周期重合而产生采样结果偏差 |
+| min_latency=0 | 采集延迟大于或等于 0 的样本，理论上等同于采集所有 load 样本 |
+
+### ③ 转换采样文件格式
+
+```bash
+llvm-profgen --spe-raw-decode \
+             --binary=workload \
+             --spe-perfdata=perf.data \
+             --spe-out=prof.afdo
+```
+
+各参数的作用：
+
+| 参数 | 作用 |
+|---|---|
+| --spe-raw-decode | 启用 SPE 包解码模式 |
+| --binary=workload | 指定运行的二进制的路径 |
+| --spe-perfdata=perf.data | 指定 perf 采集文件的路径 |
+| --spe-out=prof.afdo | 指定转换后生成的文件名 |
+
+### ④ 第二次编译，使能预取优化
+
+```bash
+clang -O3 -g -fdebug-info-for-profiling \
+      -mllvm -prefetch-profile-file=prof.afdo \
+      -mllvm -enable-universal-prefetcher=true \
+      workload.c -o workload.opt
+```
+
+默认值：false
+
+支持范围：当前语言支持 C/C++，后端支持 AArch64
+
+> 支持版本：LLVM 20
+
+## `-mllvm -aarch64-expand-ordered-fadd=<true|false>`
+
+AArch64 SVE 支持 FADDA 指令，它从向量寄存器的最低元素向最高元素，依次将活跃元素与标量累加器相加，每一步都严格遵循 IEEE 浮点运算顺序，不会为了性能而重排加法顺序。在部分场景上发现 FADDA 指令形式性能较差，通过使能该选项禁用 FADDA 指令，使用连续的 FADD 指令进行加和运算。
+
+默认值：false
+
+支持范围：当前语言支持 C/C++，后端支持 AArch64
+
+> 支持版本：LLVM 21
+
 # LLVM for openEuler 功能选项列表
 
 ## `-fgcc-compatible`
@@ -154,11 +293,11 @@ LLVM 的 Indirect Call Promotion (ICP) 优化通过反馈信息将 hot 的间接
 
 |硬件平台|配置项|支持版本|
 |-|-|-|
-|鲲鹏920|tsv110|LLVM 17/18/19/20|
+|鲲鹏920|tsv110|LLVM 17/18/19/20/21/22/23|
 |HiSilicon HIP09|hip09|LLVM 17|
 |HiSilicon HIP10c|hip10c|LLVM 17|
 |HiSilicon HIP11|hip11|LLVM 17|
-|鲲鹏950|hip12|**LLVM 17/18/19/20**|
+|鲲鹏950|hip12|**LLVM 17/18/19/20/21**|
 
 ## `export LLVM_PROFILE_RESET_SIGNUM=[40, 64]`
 
