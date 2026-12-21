@@ -1,5 +1,7 @@
 # Constant Folding
 
+This topic applies to the earlier ANNC workflow that uses `annc-opt` to prepack model constants and XLA to enable the GEMM optimization.
+
 Constant folding is ANNC's end-to-end optimization scheme for General Matrix Multiplication (GEMM) operators. It comprises three parts: a front-end pre-rearrangement tool, compile-time pattern matching with operator transformation, and a tailored rearrangement-free backend. By shifting data layout transformations from runtime to compile time, it significantly reduces inference latency.
 
 ## 1 Optimization Principles
